@@ -3,6 +3,25 @@
     const settings = await HOPE_SETTINGS.load()
     const { [HOPE_SETTINGS.bulkCountKey]: bulkCount } = await chrome.storage.local.get(HOPE_SETTINGS.bulkCountKey)
 
+    const masterToggle = document.getElementById('master-toggle')
+    const masterStatus = document.getElementById('master-status')
+
+    // 全体が無効のあいだは各機能の操作を止める。各スイッチの状態は変えない
+    function renderMaster () {
+        const enabled = settings[HOPE_SETTINGS.masterKey]
+        masterToggle.checked = enabled
+        masterStatus.textContent = enabled ? '有効' : '無効'
+        container.disabled = !enabled
+    }
+
+    masterToggle.addEventListener('change', async () => {
+        settings[HOPE_SETTINGS.masterKey] = masterToggle.checked
+        renderMaster()
+        await HOPE_SETTINGS.save(settings)
+    })
+
+    renderMaster()
+
     const HOPE_ORIGIN = 'https://hope.fun.ac.jp/'
     const message = { type: 'fetchAllCourseUrls' }
 

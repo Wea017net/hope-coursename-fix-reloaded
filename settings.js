@@ -2,6 +2,8 @@
 // スクリプトを入れ直したときに宣言が重複しないよう、const ではなくグローバルに代入する
 globalThis.HOPE_SETTINGS = {
     storageKey: 'settings',
+    // 拡張機能全体の有効／無効。各機能の設定とは別に保存する
+    masterKey: 'enabled',
     // 最後に「一括取得」したコースの件数の保存先
     bulkCountKey: 'bulkFetchedCount',
     features: [
@@ -23,7 +25,8 @@ globalThis.HOPE_SETTINGS = {
     ],
 
     async load () {
-        const defaults = Object.fromEntries(this.features.map(feature => [feature.id, true]))
+        const defaults = { [this.masterKey]: true }
+        for (const feature of this.features) defaults[feature.id] = true
 
         try {
             const { [this.storageKey]: saved } = await chrome.storage.local.get(this.storageKey)
@@ -35,5 +38,14 @@ globalThis.HOPE_SETTINGS = {
 
     async save (settings) {
         await chrome.storage.local.set({ [this.storageKey]: settings })
+    },
+
+    // 実際に働かせる設定を返す。全体が無効なら、保存した設定は変えずに全機能をオフとして扱う
+    resolve (settings) {
+        if (settings[this.masterKey]) return settings
+
+        const resolved = { ...settings }
+        for (const feature of this.features) resolved[feature.id] = false
+        return resolved
     }
 }

@@ -7,10 +7,15 @@
 </head>
 <body>
     <header>
-        <h1>HOPE CourseNameFix Reloaded</h1>
-        <p class="subtitle">機能のオン／オフ</p>
+        <div class="master-text">
+            <h1><label for="master-toggle">HOPE CourseNameFix Reloaded</label></h1>
+            <p id="master-status" class="subtitle"></p>
+        </div>
+        <input type="checkbox" id="master-toggle" class="switch" role="switch" aria-label="HOPE CourseNameFix Reloaded を有効にする" aria-describedby="master-status">
     </header>
-    <main id="features"></main>
+    <main>
+        <fieldset id="features" aria-label="機能のオン／オフ"></fieldset>
+    </main>
     <footer>変更は開いている HOPE のページにすぐ反映されます。</footer>
     <script src="settings.js"></script>
     <script src="popup.js"></script>

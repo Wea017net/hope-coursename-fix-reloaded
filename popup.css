@@ -23,6 +23,9 @@ body {
 }
 
 header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     padding: 14px 16px 10px;
     border-bottom: 1px solid var(--border);
 }
@@ -32,10 +35,35 @@ h1 {
     font-size: 15px;
 }
 
+.master-text {
+    flex: 1;
+}
+
+.master-text label {
+    cursor: pointer;
+}
+
 .subtitle {
     margin: 2px 0 0;
     color: var(--muted);
     font-size: 12px;
+}
+
+#features {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    transition: opacity 0.15s;
+}
+
+/* 全体が無効のあいだは、各スイッチの状態を見せたまま操作だけ止める */
+#features:disabled {
+    opacity: 0.5;
+}
+
+#features:disabled :is(.feature-main, .switch, button) {
+    cursor: default;
 }
 
 .feature {

@@ -439,6 +439,8 @@
     }, 1000)
 
     function processNode (root) {
+        if (!settings.enabled) return
+
         replaceCourseCodes(root)
         linkTimelineCourses(root)
         addRemainingTimes(root)
@@ -446,7 +448,7 @@
 
     function applySettings (newSettings) {
         const previous = settings
-        settings = newSettings
+        settings = HOPE_SETTINGS.resolve(newSettings)
 
         if (previous.courseNames && !settings.courseNames) restoreCourseCodes()
         if (previous.timelineLinks && !settings.timelineLinks) unlinkTimelineCourses()
@@ -454,6 +456,9 @@
 
         processNode(document)
         replacePageTitle()
+
+        // 読み込み時と、無効から有効に切り替えたとき
+        if (!previous.enabled && settings.enabled) recordCurrentCourse()
     }
 
     // ポップアップで設定が変わったら、ページを再読み込みせずに反映する
@@ -473,10 +478,7 @@
         }
     })
 
-    HOPE_SETTINGS.load().then(loaded => {
-        applySettings(loaded)
-        recordCurrentCourse()
-    })
+    HOPE_SETTINGS.load().then(applySettings)
 
     const observer = new MutationObserver(mutations => {
         for (const mutation of mutations) {
