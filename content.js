@@ -267,9 +267,181 @@
         })
     }
 
+    const TIMELINE_TIME_SELECTOR = '.timeline-name > small'
+    const TIMELINE_DATE_SELECTOR = '[data-region="event-list-content-date"]'
+    const REMAINING_CLASS = 'hope-remaining-time'
+    const REMAINING_FLAG = 'hopeRemainingTime'
+    const remainingTimes = new Set()
+
+    function parseDateHeading (dateElement) {
+        const match = dateElement.textContent.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/)
+        if (match) return { year: +match[1], month: +match[2], day: +match[3] }
+
+        const timestamp = Number(dateElement.dataset.timestamp)
+        if (!timestamp) return null
+
+        const date = new Date(timestamp * 1000)
+        return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() }
+    }
+
+    function parseTime (text) {
+        const match = text.match(/(\d{1,2}):(\d{2})\s*(AM|PM|午前|午後)?/i)
+        if (!match) return null
+
+        let hours = Number(match[1])
+        const minutes = Number(match[2])
+        const meridiem = match[3]?.toUpperCase()
+
+        if ((meridiem === 'PM' || meridiem === '午後') && hours < 12) hours += 12
+        if ((meridiem === 'AM' || meridiem === '午前') && hours === 12) hours = 0
+
+        return { hours, minutes }
+    }
+
+    const DATE_TEXT_PATTERN = /\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日/
+
+    // data-region が無い場合は、祖先をたどって直前にある日付見出しを探す
+    function findDateElementByText (timeElement) {
+        for (let node = timeElement; node && node !== document.body; node = node.parentElement) {
+            for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+                if (DATE_TEXT_PATTERN.test(sibling.textContent)) {
+                    const headings = sibling.querySelectorAll('h1, h2, h3, h4, h5, h6')
+                    const dated = [...headings].filter(h => DATE_TEXT_PATTERN.test(h.textContent))
+                    return dated.at(-1) ?? sibling
+                }
+            }
+        }
+
+        return null
+    }
+
+    function findDateElement (timeElement) {
+        return findDateElementByRegion(timeElement) ?? findDateElementByText(timeElement)
+    }
+
+    function findDateElementByRegion (timeElement) {
+        let found = null
+
+        for (const dateElement of document.querySelectorAll(TIMELINE_DATE_SELECTOR)) {
+            const position = dateElement.compareDocumentPosition(timeElement)
+            if (position & Node.DOCUMENT_POSITION_FOLLOWING) found = dateElement
+            else break
+        }
+
+        return found
+    }
+
+    function formatRemaining (deadline) {
+        const remainingSeconds = Math.ceil((deadline - Date.now()) / 1000)
+        if (remainingSeconds <= 0) return { text: '期限切れ', urgent: true }
+
+        if (remainingSeconds < 3600) {
+            const minutes = Math.floor(remainingSeconds / 60)
+            const seconds = remainingSeconds % 60
+            return { text: `あと ${minutes} 分 ${seconds} 秒`, urgent: true }
+        }
+
+        const remainingMinutes = Math.ceil(remainingSeconds / 60)
+        const days = Math.floor(remainingMinutes / 1440)
+        const hours = Math.floor(remainingMinutes % 1440 / 60)
+        const minutes = remainingMinutes % 60
+
+        const text = days > 0
+            ? `あと ${days} 日 ${hours} 時間`
+            : `あと ${hours} 時間 ${minutes} 分`
+
+        return { text, urgent: false }
+    }
+
+    function updateRemainingTime (element) {
+        if (!element.isConnected) {
+            remainingTimes.delete(element)
+            return
+        }
+
+        const { text, urgent } = formatRemaining(Number(element.dataset.deadline))
+        if (element.textContent !== text) element.textContent = text
+        element.classList.toggle('text-danger', urgent)
+        alignTimeColumn(element)
+    }
+
+    // 残り時間の文字数でアイコンの位置がずれないよう、表示中で一番長い残り時間に
+    // 合わせて時刻欄の幅をそろえる
+    const alignStyle = document.createElement('style')
+    alignStyle.textContent = `
+        .timeline-name > small[data-hope-remaining-time] {
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .${REMAINING_CLASS} {
+            width: max-content;
+            margin-left: auto;
+        }
+    `
+    const widthStyle = document.createElement('style')
+    document.documentElement.append(alignStyle, widthStyle)
+    let timeColumnWidth = 0
+
+    function alignTimeColumn (element) {
+        const width = Math.ceil(element.getBoundingClientRect().width)
+        if (width <= timeColumnWidth) return
+
+        timeColumnWidth = width
+        widthStyle.textContent =
+            `.timeline-name > small[data-hope-remaining-time] { min-width: ${width}px; }`
+    }
+
+    function addRemainingTime (timeElement) {
+        if (timeElement.dataset[REMAINING_FLAG]) return
+
+        const time = parseTime(timeElement.textContent)
+        const dateElement = findDateElement(timeElement)
+        const date = dateElement && parseDateHeading(dateElement)
+        if (!time || !date) return
+
+        const deadline = new Date(date.year, date.month - 1, date.day, time.hours, time.minutes)
+
+        const remaining = document.createElement('span')
+        remaining.className = `${REMAINING_CLASS} d-block`
+        remaining.dataset.deadline = String(deadline.getTime())
+
+        timeElement.dataset[REMAINING_FLAG] = 'true'
+        timeElement.append(remaining)
+        remainingTimes.add(remaining)
+        updateRemainingTime(remaining)
+    }
+
+    function removeRemainingTimes () {
+        for (const element of document.querySelectorAll(`.${REMAINING_CLASS}`)) {
+            delete element.parentElement?.dataset[REMAINING_FLAG]
+            element.remove()
+        }
+        remainingTimes.clear()
+        timeColumnWidth = 0
+        widthStyle.textContent = ''
+    }
+
+    function addRemainingTimes (root = document) {
+        if (!settings.remainingTime) return
+
+        const timeElements = []
+
+        if (root.matches?.(TIMELINE_TIME_SELECTOR)) timeElements.push(root)
+        if (root.querySelectorAll) {
+            timeElements.push(...root.querySelectorAll(TIMELINE_TIME_SELECTOR))
+        }
+
+        for (const timeElement of timeElements) addRemainingTime(timeElement)
+    }
+
+    setInterval(() => {
+        for (const element of remainingTimes) updateRemainingTime(element)
+    }, 1000)
+
     function processNode (root) {
         replaceCourseCodes(root)
         linkTimelineCourses(root)
+        addRemainingTimes(root)
     }
 
     function applySettings (newSettings) {
@@ -278,6 +450,7 @@
 
         if (previous.courseNames && !settings.courseNames) restoreCourseCodes()
         if (previous.timelineLinks && !settings.timelineLinks) unlinkTimelineCourses()
+        if (previous.remainingTime && !settings.remainingTime) removeRemainingTimes()
 
         processNode(document)
         replacePageTitle()

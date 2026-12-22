@@ -14,6 +14,11 @@ globalThis.HOPE_SETTINGS = {
             id: 'timelineLinks',
             label: 'タイムラインのコース名をリンクにする',
             description: '一度開いたことのあるコースを、ダッシュボードのタイムラインからコースページへ移動できるようにします。「一括取得」で受講中のコースをまとめて記録することもできます。'
+        },
+        {
+            id: 'remainingTime',
+            label: '期限までの残り時間を表示',
+            description: 'タイムラインの期限時刻の下に「あと n 時間 n 分」を表示します。'
         }
     ],
 
