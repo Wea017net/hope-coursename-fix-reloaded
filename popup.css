@@ -50,6 +50,48 @@ h1 {
     cursor: pointer;
 }
 
+.feature-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.feature-action button {
+    flex-shrink: 0;
+    padding: 4px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.feature-action button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.feature-action button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.action-status {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.action-status.success {
+    color: #188038;
+}
+
+.action-status.error {
+    color: #d93025;
+}
+
 .feature-text {
     display: flex;
     flex: 1;
