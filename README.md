@@ -1,6 +1,10 @@
-# HOPE CourseNameFix Reloaded
+# Hopeful
 
-公立はこだて未来大学の Moodle システム「HOPE」で、コースコードを読みやすいコース名へ置き換える Chrome 拡張機能です。
+公立はこだて未来大学の Moodle システム「HOPE」を使いやすくする Chrome 拡張機能です。コースコードを読みやすいコース名へ置き換えるほか、タイムラインのリンク化や残り時間の表示に対応しています。
+
+> 旧名: HOPE CourseNameFix Reloaded
+>
+> 個人が開発した非公式の拡張機能であり、公立はこだて未来大学とは関係ありません。
 
 <table>
   <tr>
