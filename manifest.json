@@ -1,8 +1,19 @@
 {
-    "name": "HOPE CourseNameFix Reloaded",
-    "version": "1.0.0",
+    "name": "Hopeful",
+    "version": "2.0.0",
     "manifest_version": 3,
-    "description": "HOPEのコースコードの表記をコース名に置き換えます",
+    "permissions": [
+        "storage",
+        "scripting"
+    ],
+    "host_permissions": [
+        "https://hope.fun.ac.jp/*"
+    ],
+    "description": "公立はこだて未来大学の HOPE を使いやすくする非公式の拡張機能です。コース名の表示、タイムラインのリンク化、期限までの残り時間の表示に対応しています。",
+    "action": {
+        "default_title": "Hopeful",
+        "default_popup": "popup.html"
+    },
     "content_scripts": [
         {
             "matches": [
@@ -10,6 +21,7 @@
             ],
             "run_at": "document_end",
             "js": [
+                "settings.js",
                 "content.js"
             ]
         }
